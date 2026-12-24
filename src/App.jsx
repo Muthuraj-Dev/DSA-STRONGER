@@ -2,8 +2,25 @@ import { useEffect, useMemo, useState } from 'react'
 import { patterns } from './data/pattern1.js'
 
 const KEY = 'dsa-stronger-v1'
+// Pattern 2 was rebuilt (HashSet + HashMap). Carry old status/notes over to the matching new problems.
+const P2_MAP = { 1: 1, 2: 31, 3: 5, 4: 37, 5: 2, 6: 44, 7: 4, 8: 34, 9: 49, 10: 6, 11: 7, 12: 8, 13: 9, 14: 12, 15: 25, 16: 43, 17: 61, 18: 62, 19: 41, 20: 47, 21: 63, 22: 48, 23: 55, 24: 15, 25: 19, 26: 58, 27: 59, 28: 60, 29: 20, 30: 54 }
+const MIGRATED = 'dsa-stronger-p2-v2'
 const load = () => {
-  try { return JSON.parse(localStorage.getItem(KEY)) || {} } catch { return {} }
+  let data
+  try { data = JSON.parse(localStorage.getItem(KEY)) || {} } catch { data = {} }
+  if (!localStorage.getItem(MIGRATED)) {
+    const out = {}
+    for (const [k, v] of Object.entries(data)) {
+      if (!k.startsWith('p2-')) out[k] = v
+      else {
+        const nid = P2_MAP[Number(k.slice(3))]
+        if (nid) out[`p2-${nid}`] = v
+      }
+    }
+    data = out
+    localStorage.setItem(MIGRATED, '1')
+  }
+  return data
 }
 
 // WhatsApp-style ticks: one tick = rework, two overlapping ticks = done
@@ -120,12 +137,14 @@ export default function App() {
           </div>
         </header>
         <ol>
-          {visible.map((q) => {
+          {visible.map((q, i) => {
             const st = statusFor(q)
+            const newGroup = q.group && q.group !== visible[i - 1]?.group
             return (
               <li key={q.id}>
+                {newGroup && <div className="group">{q.group}</div>}
                 <button className={`${q.id === current ? 'on' : ''} ${st}`} onClick={() => select(q.id)}>
-                  <b>{String(q.id).padStart(2, '0')}</b>
+                  <b>{String(q.no ?? q.id).padStart(2, '0')}</b>
                   <span>{q.title}</span>
                   <em>{st === 'todo' ? '' : ICON[st]}</em>
                 </button>
@@ -138,7 +157,7 @@ export default function App() {
       <main className="work">
         <div className="head">
           <div>
-            <small>Pattern {patterns.indexOf(pattern) + 1} · Problem {problem.id}/{pattern.problems.length}</small>
+            <small>Pattern {patterns.indexOf(pattern) + 1} · {problem.group ? `${problem.group} · ` : ''}Problem {problem.no ?? problem.id}</small>
             <h2>{problem.title}</h2>
           </div>
           <div className="status" role="radiogroup" aria-label="Status">
