@@ -4,7 +4,8 @@
 body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 -apple-system,BlinkMacSystemFont,"Inter",sans-serif}
 button{font:inherit;color:inherit;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:7px 12px;cursor:pointer}
 button:hover{border-color:var(--acc)}
-.app{display:grid;grid-template-columns:200px 340px 1fr;height:100vh}
+.shell{display:flex;flex-direction:column;height:100vh}
+.app{display:grid;grid-template-columns:200px 340px 1fr;flex:1;min-height:0}
 .side{border-right:1px solid var(--line);padding:20px 14px;background:var(--panel)}
 .side h1{font-size:18px;margin:0 0 20px}.side h1 span{color:var(--acc)}
 .patterns button{display:block;width:100%;text-align:left;margin-bottom:8px}
@@ -68,3 +69,22 @@ kbd{opacity:.6;font-size:11px;margin-left:4px}
 .tick{display:block;vertical-align:middle}.status button i{display:inline-flex;vertical-align:middle;margin-right:4px}
 ol button em{display:inline-flex;align-self:center}
 .group{margin:14px 8px 4px;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--acc);font-weight:600}
+
+.search{margin:0 0 10px}
+.search input{width:100%;padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--text);font:inherit;outline:none}
+.search input:focus{border-color:var(--acc)}
+.tabs[hidden]{display:none}
+.count{padding:4px 10px;color:var(--mute);font-size:12px}
+.where{display:block;color:var(--mute);font-size:11px;margin-top:1px}
+
+
+.brand{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px}
+.side .brand h1{margin:0}
+.iconbtn{width:30px;height:30px;padding:0;display:grid;place-items:center;color:var(--mute)}
+.iconbtn:hover{color:var(--acc)}
+.overlay{position:fixed;inset:0;background:rgba(20,18,12,.35);display:flex;justify-content:center;align-items:flex-start;padding-top:12vh;z-index:50}
+.palette{width:min(620px,92vw);max-height:70vh;display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:0 20px 50px rgba(0,0,0,.25);overflow:hidden}
+.palette input{border:0;border-bottom:1px solid var(--line);padding:14px 16px;font:inherit;font-size:15px;background:transparent;color:var(--text);outline:none}
+.palette ol{overflow:auto;margin:0;padding:6px}
+.palette .hint{margin:0;padding:16px;color:var(--mute)}
+@media(max-width:1000px){.shell{height:auto}}

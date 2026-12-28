@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { patterns } from './data/pattern1.js'
 
 const KEY = 'dsa-stronger-v1'
@@ -49,6 +49,20 @@ export default function App() {
   const [progress, setProgress] = useState(load) // { "p1-3": { done, code } }
   const [current, setCurrent] = useState(1)
   const [filter, setFilter] = useState('all')
+  const [query, setQuery] = useState('') // global search (top bar)
+  const [pquery, setPquery] = useState('') // search inside the current pattern
+  const [searchOpen, setSearchOpen] = useState(false)
+  const inputRef = useRef(null)
+  useEffect(() => setPquery(''), [patternId])
+  useEffect(() => {
+    const onKey = (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); setSearchOpen(true) }
+      else if (e.key === 'Escape') { setSearchOpen(false); setQuery('') }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
+  useEffect(() => { if (searchOpen) inputRef.current?.focus() }, [searchOpen])
   const [theme, setTheme] = useState(() => localStorage.getItem('dsa-theme') || 'light')
   useEffect(() => {
     document.documentElement.dataset.theme = theme
@@ -70,11 +84,31 @@ export default function App() {
   const pct = Math.round((solved / total) * 100)
 
   const visible = useMemo(
-    () => pattern.problems.filter((q) => {
-      return filter === 'all' || statusFor(q) === filter
-    }),
-    [pattern, progress, filter],
+    () => {
+      const words = pquery.toLowerCase().split(/\s+/).filter(Boolean)
+      return pattern.problems.filter((q) => {
+        if (filter !== 'all' && statusFor(q) !== filter) return false
+        const hay = `${q.title} ${q.input} ${q.expected}`.toLowerCase()
+        return words.every((w) => hay.includes(w))
+      })
+    },
+    [pattern, progress, filter, pquery],
   )
+
+  // search across ALL patterns: title, input and expected output
+  const results = useMemo(() => {
+    const words = query.toLowerCase().split(/\s+/).filter(Boolean)
+    if (!words.length) return null
+    return patterns.flatMap((p, pi) =>
+      p.problems
+        .filter((q) => {
+          const hay = `${q.title} ${q.input} ${q.expected} ${q.group ?? ''}`.toLowerCase()
+          return words.every((w) => hay.includes(w))
+        })
+        .map((q) => ({ q, p, pi })),
+    )
+  }, [query])
+  const openResult = (p, q) => { setPatternId(p.id); setCurrent(q.id); setQuery(''); setPquery(''); setSearchOpen(false) }
 
   const update = (patch) => setProgress((s) => ({ ...s, [pk]: { ...s[pk], ...patch } }))
   const [copied, setCopied] = useState(false)
@@ -102,9 +136,50 @@ export default function App() {
   }
 
   return (
+    <div className="shell">
+      {searchOpen && (
+        <div className="overlay" onMouseDown={() => { setSearchOpen(false); setQuery('') }}>
+          <div className="palette" onMouseDown={(e) => e.stopPropagation()}>
+            <input
+              ref={inputRef}
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Search all patterns…  (title, input or output)"
+              aria-label="Search all patterns"
+            />
+            {results ? (
+              <ol>
+                <li className="count">{results.length} result{results.length === 1 ? '' : 's'} across all patterns</li>
+                {results.map(({ q, p, pi }) => {
+                  const st = statusOf(progress[`${p.id}-${q.id}`])
+                  return (
+                    <li key={`${p.id}-${q.id}`}>
+                      <button onClick={() => openResult(p, q)} className={st}>
+                        <b>{String(q.no ?? q.id).padStart(2, '0')}</b>
+                        <span>
+                          {q.title}
+                          <small className="where">Pattern {pi + 1} · {p.name}{q.group ? ` · ${q.group}` : ''}</small>
+                        </span>
+                        <em>{st === 'todo' ? '' : ICON[st]}</em>
+                      </button>
+                    </li>
+                  )
+                })}
+              </ol>
+            ) : (
+              <p className="hint">Type to search every problem in every pattern. Esc to close.</p>
+            )}
+          </div>
+        </div>
+      )}
     <div className="app">
       <aside className="side">
-        <h1>DSA <span>Stronger</span></h1>
+        <div className="brand">
+          <h1>DSA <span>Stronger</span></h1>
+          <button className="iconbtn" onClick={() => setSearchOpen(true)} title="Search all patterns (⌘K)" aria-label="Search all patterns">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
+          </button>
+        </div>
         <div className="patterns">
           {patterns.map((x, i) => (
             <button key={x.id} className={x.id === patternId ? 'on' : ''} onClick={() => { setPatternId(x.id); select(x.problems[0].id) }}>
@@ -130,6 +205,16 @@ export default function App() {
             <span>{solved} / {total} solved · {reworkCount} to practise again · {pct}%</span>
             <button className="reset" onClick={resetPattern}>Reset all</button>
           </div>
+          <div className="search">
+            <input
+              type="search"
+              value={pquery}
+              onChange={(e) => setPquery(e.target.value)}
+              onKeyDown={(e) => e.key === 'Escape' && setPquery('')}
+              placeholder="Search in this pattern…"
+              aria-label="Search in this pattern"
+            />
+          </div>
           <div className="tabs">
             {[['all', 'All'], ['todo', 'Not yet'], ['rework', 'Rework'], ['done', 'Done']].map(([f, label]) => (
               <button key={f} className={filter === f ? 'on' : ''} onClick={() => setFilter(f)}>{label}</button>
@@ -151,6 +236,7 @@ export default function App() {
               </li>
             )
           })}
+          {visible.length === 0 && <li className="count">No problems match.</li>}
         </ol>
       </nav>
 
@@ -200,6 +286,7 @@ export default function App() {
           <button onClick={next} className="ghost">Next →</button>
         </div>
       </main>
+    </div>
     </div>
   )
 }
