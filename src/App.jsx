@@ -1,5 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { patterns } from './data/pattern1.js'
+import { dartTopics } from './data/dart/index.js'
+import { flutterTopics } from './data/flutter/index.js'
+import DartView from './DartView.jsx'
+import { ICON, STATUSES, statusOf } from './ui.jsx'
 
 const KEY = 'dsa-stronger-v1'
 // Pattern 2 was rebuilt (HashSet + HashMap). Carry old status/notes over to the matching new problems.
@@ -23,31 +27,14 @@ const load = () => {
   return data
 }
 
-// WhatsApp-style ticks: one tick = rework, two overlapping ticks = done
-function Tick({ double }) {
-  const p = { fill: 'none', stroke: 'currentColor', strokeWidth: 1.5, strokeLinecap: 'round', strokeLinejoin: 'round' }
-  return (
-    <svg className="tick" viewBox="0 0 22 14" width="22" height="14" aria-hidden="true">
-      <path d="M2 7.5l4 4L14 2.5" {...p} />
-      {double && <path d="M9 10.5l1.2 1L18 2.5" {...p} />}
-    </svg>
-  )
-}
-const ICON = { todo: <span>○</span>, rework: <Tick />, done: <Tick double /> }
-
-const STATUSES = [
-  { id: 'todo', label: 'Not yet', icon: ICON.todo },
-  { id: 'rework', label: 'Rework', icon: ICON.rework },
-  { id: 'done', label: 'Done', icon: ICON.done },
-]
-// older saves used { done: true }
-const statusOf = (e) => e?.status ?? (e?.done ? 'done' : 'todo')
-
 export default function App() {
   const [patternId, setPatternId] = useState(patterns[0].id)
   const pattern = patterns.find((x) => x.id === patternId)
   const [progress, setProgress] = useState(load) // { "p1-3": { done, code } }
   const [current, setCurrent] = useState(1)
+  const [mode, setMode] = useState('dsa') // 'dsa' | 'dart' | 'flutter'
+  const [flutterCurrent, setFlutterCurrent] = useState(flutterTopics[0].id)
+  const [dartCurrent, setDartCurrent] = useState(1)
   const [filter, setFilter] = useState('all')
   const [query, setQuery] = useState('') // global search (top bar)
   const [pquery, setPquery] = useState('') // search inside the current pattern
@@ -99,7 +86,7 @@ export default function App() {
   const results = useMemo(() => {
     const words = query.toLowerCase().split(/\s+/).filter(Boolean)
     if (!words.length) return null
-    return patterns.flatMap((p, pi) =>
+    const dsa = patterns.flatMap((p, pi) =>
       p.problems
         .filter((q) => {
           const hay = `${q.title} ${q.input} ${q.expected} ${q.group ?? ''}`.toLowerCase()
@@ -107,8 +94,19 @@ export default function App() {
         })
         .map((q) => ({ q, p, pi })),
     )
+    const lessons = (list, kind) => list
+      .filter((t) => words.every((w) => `${t.title} ${t.md}`.toLowerCase().includes(w)))
+      .map((t) => ({ t, kind }))
+    return [...lessons(dartTopics, 'dart'), ...lessons(flutterTopics, 'flutter'), ...dsa]
   }, [query])
-  const openResult = (p, q) => { setPatternId(p.id); setCurrent(q.id); setQuery(''); setPquery(''); setSearchOpen(false) }
+  const openLesson = (t, kind) => {
+    setMode(kind)
+    if (kind === 'dart') setDartCurrent(t.id)
+    else setFlutterCurrent(t.id)
+    setQuery('')
+    setSearchOpen(false)
+  }
+  const openResult = (p, q) => { setMode('dsa'); setPatternId(p.id); setCurrent(q.id); setQuery(''); setPquery(''); setSearchOpen(false) }
 
   const update = (patch) => setProgress((s) => ({ ...s, [pk]: { ...s[pk], ...patch } }))
   const [copied, setCopied] = useState(false)
@@ -144,13 +142,29 @@ export default function App() {
               ref={inputRef}
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search all patterns…  (title, input or output)"
+              placeholder="Search problems, Dart and Flutter topics…"
               aria-label="Search all patterns"
             />
             {results ? (
               <ol>
-                <li className="count">{results.length} result{results.length === 1 ? '' : 's'} across all patterns</li>
-                {results.map(({ q, p, pi }) => {
+                <li className="count">{results.length} result{results.length === 1 ? '' : 's'} across everything</li>
+                {results.map((r) => {
+                  if (r.t) {
+                    const st = statusOf(progress[`${r.kind}-${r.t.id}`])
+                    return (
+                      <li key={`${r.kind}-${r.t.id}`}>
+                        <button onClick={() => openLesson(r.t, r.kind)} className={st}>
+                          <b>{r.kind === 'dart' ? 'D' : 'F'}{r.t.id}</b>
+                          <span>
+                            {r.t.title}
+                            <small className="where">{r.kind === 'dart' ? 'Dart Fundamentals' : 'Flutter'} · Topic {r.t.id}</small>
+                          </span>
+                          <em>{st === 'todo' ? '' : ICON[st]}</em>
+                        </button>
+                      </li>
+                    )
+                  }
+                  const { q, p, pi } = r
                   const st = statusOf(progress[`${p.id}-${q.id}`])
                   return (
                     <li key={`${p.id}-${q.id}`}>
@@ -167,7 +181,7 @@ export default function App() {
                 })}
               </ol>
             ) : (
-              <p className="hint">Type to search every problem in every pattern. Esc to close.</p>
+              <p className="hint">Type to search every problem, Dart topic and Flutter topic. Esc to close.</p>
             )}
           </div>
         </div>
@@ -180,8 +194,13 @@ export default function App() {
             <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
           </button>
         </div>
+        <div className="modes" role="tablist">
+          <button role="tab" aria-selected={mode === 'dsa'} className={mode === 'dsa' ? 'on' : ''} onClick={() => setMode('dsa')}>DSA</button>
+          <button role="tab" aria-selected={mode === 'dart'} className={mode === 'dart' ? 'on' : ''} onClick={() => setMode('dart')}>Dart</button>
+          <button role="tab" aria-selected={mode === 'flutter'} className={mode === 'flutter' ? 'on' : ''} onClick={() => setMode('flutter')}>Flutter</button>
+        </div>
         <div className="patterns">
-          {patterns.map((x, i) => (
+          {mode === 'dsa' && patterns.map((x, i) => (
             <button key={x.id} className={x.id === patternId ? 'on' : ''} onClick={() => { setPatternId(x.id); select(x.problems[0].id) }}>
               <small>Pattern {i + 1}</small>{x.name}
             </button>
@@ -189,10 +208,23 @@ export default function App() {
           <button className="theme" onClick={() => setTheme(theme === 'light' ? 'dark' : 'light')}>
             {theme === 'light' ? '🌙 Dark mode' : '☀️ Light mode'}
           </button>
-          <div className="soon">More patterns coming — send the next list.</div>
+          {mode === 'dsa' && <div className="soon">More patterns coming — send the next list.</div>}
         </div>
       </aside>
 
+      {mode === 'dart' ? (
+        <DartView
+          topics={dartTopics} prefix="dart" subject="Dart Fundamentals"
+          blurb="Concepts topic by topic. Read, try the code in DartPad, then mark the topic."
+          progress={progress} setProgress={setProgress} current={dartCurrent} setCurrent={setDartCurrent}
+        />
+      ) : mode === 'flutter' ? (
+        <DartView
+          topics={flutterTopics} prefix="flutter" subject="Flutter"
+          blurb="Flutter concepts topic by topic. Read, practise in your project, then mark the topic."
+          progress={progress} setProgress={setProgress} current={flutterCurrent} setCurrent={setFlutterCurrent}
+        />
+      ) : (<>
       <nav className="list">
         <header>
           <h2>{pattern.name}</h2>
@@ -286,6 +318,7 @@ export default function App() {
           <button onClick={next} className="ghost">Next →</button>
         </div>
       </main>
+      </>)}
     </div>
     </div>
   )

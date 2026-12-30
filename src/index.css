@@ -88,3 +88,24 @@ ol button em{display:inline-flex;align-self:center}
 .palette ol{overflow:auto;margin:0;padding:6px}
 .palette .hint{margin:0;padding:16px;color:var(--mute)}
 @media(max-width:1000px){.shell{height:auto}}
+
+.modes{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;margin-bottom:14px}
+.modes button{flex:1;border:0;border-radius:0;background:none;color:var(--mute);padding:6px 0}
+.modes button.on{background:var(--sel);color:var(--acc);font-weight:600}
+.lesson{max-width:860px}
+.md{line-height:1.7}
+.md h2{font-size:20px;margin:34px 0 8px;padding-top:18px;border-top:1px solid var(--line)}
+.md h2:first-child{border-top:0;margin-top:8px;padding-top:0}
+.md h3{font-size:16px;margin:24px 0 6px}
+.md p,.md ul{margin:8px 0}
+.md hr{display:none}
+.md code.inline{background:var(--sel);border-radius:5px;padding:1px 5px;font-size:12.5px}
+.md table{border-collapse:collapse;margin:12px 0;font-size:13.5px}
+.md th,.md td{border:1px solid var(--line);padding:6px 12px;text-align:left}
+.md th{background:var(--panel)}
+.codeblock{position:relative;margin:10px 0}
+.codeblock pre{margin:0;background:var(--code);border:1px solid var(--line);border-radius:10px;padding:14px 16px;overflow:auto}
+.codeblock .copy{top:6px;right:6px;width:28px;height:28px;opacity:.7}
+.codeblock:hover .copy{opacity:1}
+.lessonnotes textarea{flex:none;min-height:180px}
+.lessonnotes{flex:none;margin-top:28px}
