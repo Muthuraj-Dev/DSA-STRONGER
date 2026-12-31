@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { patterns } from './data/pattern1.js'
 import { dartTopics } from './data/dart/index.js'
 import { flutterTopics } from './data/flutter/index.js'
-import DartView from './DartView.jsx'
+import DartView, { Code } from './DartView.jsx'
 import { ICON, STATUSES, statusOf } from './ui.jsx'
 
 const KEY = 'dsa-stronger-v1'
@@ -110,6 +110,9 @@ export default function App() {
 
   const update = (patch) => setProgress((s) => ({ ...s, [pk]: { ...s[pk], ...patch } }))
   const [copied, setCopied] = useState(false)
+  const [showSol, setShowSol] = useState(false)
+  const [solIdx, setSolIdx] = useState(0)
+  useEffect(() => { setShowSol(false); setSolIdx(0) }, [patternId, current])
   const copyInput = async () => {
     await navigator.clipboard.writeText(problem.input)
     setCopied(true)
@@ -308,6 +311,20 @@ export default function App() {
           <div><small>Expected output</small><code>{problem.expected}</code></div>
         </div>
 
+        {showSol && problem.solutions && (
+          <div className="solution">
+            <small>Answer · Dart</small>
+            {problem.solutions.length > 1 && (
+              <div className="soltabs">
+                {problem.solutions.map((sol, i) => (
+                  <button key={sol.title} className={i === solIdx ? 'on' : ''} onClick={() => setSolIdx(i)}>{i + 1}. {sol.title}</button>
+                ))}
+              </div>
+            )}
+            <Code>{problem.solutions[solIdx]?.code ?? problem.solutions[0].code}</Code>
+          </div>
+        )}
+
         <label className="notes">
           <small>My notes (approach, mistakes, complexity)</small>
           <textarea spellCheck="false" value={entry.notes ?? ''} onChange={(e) => update({ notes: e.target.value })} placeholder="Write your approach here after solving in DartPad..." />
@@ -315,6 +332,9 @@ export default function App() {
 
         <div className="actions">
           <a className="btn primary" href="https://dartpad.dev" target="_blank" rel="noreferrer">Open DartPad ↗</a>
+          {problem.solutions && (
+            <button onClick={() => setShowSol((v) => !v)}>{showSol ? 'Hide answer' : 'Show answer'}</button>
+          )}
           <button onClick={next} className="ghost">Next →</button>
         </div>
       </main>

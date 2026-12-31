@@ -136,7 +136,7 @@ Instead, we can pass values while creating the object. That's why constructors a
 
 ### B. What is a Constructor?
 
-A constructor is a special member of a class that executes when an object is created.
+A constructor is a special function of a class that executes when an object is created.
 
 Its main purpose is to initialize an object's properties.
 

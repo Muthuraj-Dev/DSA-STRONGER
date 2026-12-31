@@ -7,7 +7,43 @@ export const pattern3 = {
   name: 'Two Pointers',
   blurb: 'Two indices moving through the data (from both ends, or one behind the other) to avoid nested loops.',
   problems: [
-    q(1, 'Reverse an Array Using Two Pointers', '[1, 2, 3, 4, 5]', '[5, 4, 3, 2, 1]', L1),
+    {
+      ...q(1, 'Reverse an Array Using Two Pointers', '[1, 2, 3, 4, 5]', '[5, 4, 3, 2, 1]', L1),
+      solutions: [
+        {
+          title: 'Two pointers (while loop)',
+          code: `void main() {
+  List<int> numbers = [14, 20, 30, 40, 50];
+
+  int left = 0;
+  int right = numbers.length - 1;
+
+  while (left < right) {
+    // Swap the values
+    int temp = numbers[left];
+    numbers[left] = numbers[right];
+    numbers[right] = temp;
+
+    // Move pointers
+    left++;
+    right--;
+  }
+
+  print(numbers);
+}`,
+        },
+        {
+          title: 'Iteration with a loop',
+          code: `void main() {
+  List<int> numbers = [10, 20, 30, 40, 50];
+
+  for (int i = numbers.length - 1; i >= 0; i--) {
+    print(numbers[i]);
+  }
+}`,
+        },
+      ],
+    },
     q(2, 'Check Whether an Array Is a Palindrome', '[1, 2, 3, 2, 1]', 'true', L1),
     q(3, 'Check Whether a String Is a Palindrome', '"racecar"', 'true', L1),
     q(4, 'Find a Pair With a Given Sum in a Sorted Array', 'Numbers: [1, 2, 4, 6, 8, 9], Target: 10', '[2, 8]', L1),

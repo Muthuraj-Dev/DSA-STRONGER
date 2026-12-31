@@ -3,7 +3,7 @@ import Markdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import { ICON, STATUSES, statusOf } from './ui.jsx'
 
-function Code({ children }) {
+export function Code({ children }) {
   const [copied, setCopied] = useState(false)
   const text = String(children).replace(/\n$/, '')
   const copy = async () => {
